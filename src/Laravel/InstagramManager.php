@@ -316,7 +316,7 @@ final class InstagramManager
      *
      * @param  int  $limit  1–100 per page
      */
-    public function listMedia(string $igId, string $accessToken, int $limit = 25, ?string $after = null): MediaPage
+    public function listMedia(string $igId, string $accessToken, int $limit = 15, ?string $after = null): MediaPage
     {
         return $this->listMediaUseCase->execute($igId, $accessToken, $limit, $after);
     }

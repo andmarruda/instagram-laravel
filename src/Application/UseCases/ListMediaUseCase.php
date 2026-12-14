@@ -13,7 +13,7 @@ final class ListMediaUseCase
         private readonly MediaClientInterface $mediaClient,
     ) {}
 
-    public function execute(string $igId, string $accessToken, int $limit = 25, ?string $after = null): MediaPage
+    public function execute(string $igId, string $accessToken, int $limit = 15, ?string $after = null): MediaPage
     {
         return $this->mediaClient->listMedia($igId, $accessToken, $limit, $after);
     }

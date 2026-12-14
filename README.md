@@ -432,7 +432,7 @@ $value->endTime // DateTimeImmutable|null
 ## Listing posts
 
 ```php
-$page = Instagram::listMedia($igId, $token, limit: 25);   // newest first, 1–100 per page
+$page = Instagram::listMedia($igId, $token, limit: 15);   // newest first, 1–100 per page
 
 foreach ($page->items as $post) {
     $post->id;            // media_id (use it in comment_to_dm rules)
@@ -1039,7 +1039,7 @@ $value->endTime // DateTimeImmutable|null
 ## Listando posts
 
 ```php
-$page = Instagram::listMedia($igId, $token, limit: 25);   // newest first, 1–100 per page
+$page = Instagram::listMedia($igId, $token, limit: 15);   // newest first, 1–100 per page
 
 foreach ($page->items as $post) {
     $post->id;            // media_id (use it in comment_to_dm rules)

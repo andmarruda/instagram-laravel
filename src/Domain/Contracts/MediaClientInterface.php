@@ -14,7 +14,7 @@ interface MediaClientInterface
      *
      * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media
      */
-    public function listMedia(string $igId, string $accessToken, int $limit = 25, ?string $after = null): MediaPage;
+    public function listMedia(string $igId, string $accessToken, int $limit = 15, ?string $after = null): MediaPage;
 
     public function getMedia(string $mediaId, string $accessToken): Media;
 }

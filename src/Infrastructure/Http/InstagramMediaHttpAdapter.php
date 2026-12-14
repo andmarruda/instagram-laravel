@@ -25,7 +25,7 @@ final class InstagramMediaHttpAdapter implements MediaClientInterface
         private readonly ClientInterface $httpClient,
     ) {}
 
-    public function listMedia(string $igId, string $accessToken, int $limit = 25, ?string $after = null): MediaPage
+    public function listMedia(string $igId, string $accessToken, int $limit = 15, ?string $after = null): MediaPage
     {
         $query = [
             'fields' => self::FIELDS,
