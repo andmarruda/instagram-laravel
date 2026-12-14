@@ -18,7 +18,9 @@ use Andmarruda\InstagramLaravel\Application\UseCases\GetAccountInsightsUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\GetMediaCommentsUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\GetMediaInsightsUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\GetPublishingLimitUseCase;
+use Andmarruda\InstagramLaravel\Application\UseCases\GetMediaUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\HideCommentUseCase;
+use Andmarruda\InstagramLaravel\Application\UseCases\ListMediaUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\PublishContainerUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\RefreshLongLivedTokenUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\ReplyToCommentUseCase;
@@ -28,11 +30,13 @@ use Andmarruda\InstagramLaravel\Application\UseCases\ToggleMediaCommentsUseCase;
 use Andmarruda\InstagramLaravel\Domain\Contracts\CommentModerationClientInterface;
 use Andmarruda\InstagramLaravel\Domain\Contracts\ContentPublishingClientInterface;
 use Andmarruda\InstagramLaravel\Domain\Contracts\InsightsClientInterface;
+use Andmarruda\InstagramLaravel\Domain\Contracts\MediaClientInterface;
 use Andmarruda\InstagramLaravel\Domain\Contracts\MessagingClientInterface;
 use Andmarruda\InstagramLaravel\Domain\Contracts\OAuthClientInterface;
 use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramCommentModerationHttpAdapter;
 use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramContentPublishingHttpAdapter;
 use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramInsightsHttpAdapter;
+use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramMediaHttpAdapter;
 use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramMessagingHttpAdapter;
 use Andmarruda\InstagramLaravel\Laravel\Contracts\AccessTokenResolver;
 use Andmarruda\InstagramLaravel\Laravel\Contracts\CommentToDmRuleProvider;
@@ -140,6 +144,17 @@ class InstagramServiceProvider extends ServiceProvider
         $this->app->bind(ToggleMediaCommentsUseCase::class, fn ($app) =>
             new ToggleMediaCommentsUseCase($app->make(CommentModerationClientInterface::class)));
 
+        // --- Media (list posts) ---
+
+        $this->app->singleton(MediaClientInterface::class, fn ($app) =>
+            new InstagramMediaHttpAdapter($app->make(ClientInterface::class)));
+
+        $this->app->bind(ListMediaUseCase::class, fn ($app) =>
+            new ListMediaUseCase($app->make(MediaClientInterface::class)));
+
+        $this->app->bind(GetMediaUseCase::class, fn ($app) =>
+            new GetMediaUseCase($app->make(MediaClientInterface::class)));
+
         // --- Messaging (DM) ---
 
         $this->app->singleton(MessagingClientInterface::class, fn ($app) =>
@@ -188,6 +203,8 @@ class InstagramServiceProvider extends ServiceProvider
             $app->make(ToggleMediaCommentsUseCase::class),
             $app->make(SendPrivateReplyUseCase::class),
             $app->make(SendDirectMessageUseCase::class),
+            $app->make(ListMediaUseCase::class),
+            $app->make(GetMediaUseCase::class),
         ));
     }
 

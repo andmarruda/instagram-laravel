@@ -17,7 +17,9 @@ use Andmarruda\InstagramLaravel\Application\UseCases\GetLongLivedTokenUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\GetMediaCommentsUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\GetMediaInsightsUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\GetPublishingLimitUseCase;
+use Andmarruda\InstagramLaravel\Application\UseCases\GetMediaUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\HideCommentUseCase;
+use Andmarruda\InstagramLaravel\Application\UseCases\ListMediaUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\PublishContainerUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\RefreshLongLivedTokenUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\ReplyToCommentUseCase;
@@ -31,7 +33,9 @@ use Andmarruda\InstagramLaravel\Domain\ValueObjects\Comment;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\ContainerStatus;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\InsightMetric;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\InsightPeriod;
+use Andmarruda\InstagramLaravel\Domain\ValueObjects\Media;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\MediaMetric;
+use Andmarruda\InstagramLaravel\Domain\ValueObjects\MediaPage;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\MediaType;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\PublishingLimit;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\Scope;
@@ -64,6 +68,9 @@ final class InstagramManager
         // Messaging
         private readonly SendPrivateReplyUseCase $sendPrivateReplyUseCase,
         private readonly SendDirectMessageUseCase $sendDirectMessageUseCase,
+        // Media
+        private readonly ListMediaUseCase $listMediaUseCase,
+        private readonly GetMediaUseCase $getMediaUseCase,
     ) {}
 
     // =========================================================================
@@ -297,5 +304,28 @@ final class InstagramManager
     public function sendMessage(string $igId, string $accessToken, string $recipientId, string $text): string
     {
         return $this->sendDirectMessageUseCase->execute($igId, $accessToken, $recipientId, $text);
+    }
+
+    // =========================================================================
+    // Media (posts)
+    // =========================================================================
+
+    /**
+     * List the account's published posts, newest first.
+     * Pass $page->nextCursor as $after to go back to older posts.
+     *
+     * @param  int  $limit  1–100 per page
+     */
+    public function listMedia(string $igId, string $accessToken, int $limit = 25, ?string $after = null): MediaPage
+    {
+        return $this->listMediaUseCase->execute($igId, $accessToken, $limit, $after);
+    }
+
+    /**
+     * Get one post by ID (e.g. the ID returned by publish()).
+     */
+    public function getMedia(string $mediaId, string $accessToken): Media
+    {
+        return $this->getMediaUseCase->execute($mediaId, $accessToken);
     }
 }

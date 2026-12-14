@@ -429,6 +429,26 @@ $value->endTime // DateTimeImmutable|null
 
 ---
 
+## Listing posts
+
+```php
+$page = Instagram::listMedia($igId, $token, limit: 25);   // newest first, 1–100 per page
+
+foreach ($page->items as $post) {
+    $post->id;            // media_id (use it in comment_to_dm rules)
+    $post->mediaType;     // IMAGE, VIDEO, CAROUSEL_ALBUM
+    $post->caption;
+    $post->previewUrl();  // video thumbnail or image, for a picker
+    $post->permalink;
+}
+
+if ($page->hasMore()) {
+    $older = Instagram::listMedia($igId, $token, after: $page->nextCursor);
+}
+
+$post = Instagram::getMedia($mediaId, $token);            // one post, e.g. the ID from publish()
+```
+
 ## Comment to DM (automation)
 
 "Comment **KIT** and get the link in your DM." The package receives Instagram webhooks, matches keywords and sends a private reply.
@@ -1015,6 +1035,26 @@ $value->endTime // DateTimeImmutable|null
 ```
 
 ---
+
+## Listando posts
+
+```php
+$page = Instagram::listMedia($igId, $token, limit: 25);   // newest first, 1–100 per page
+
+foreach ($page->items as $post) {
+    $post->id;            // media_id (use it in comment_to_dm rules)
+    $post->mediaType;     // IMAGE, VIDEO, CAROUSEL_ALBUM
+    $post->caption;
+    $post->previewUrl();  // video thumbnail or image, for a picker
+    $post->permalink;
+}
+
+if ($page->hasMore()) {
+    $older = Instagram::listMedia($igId, $token, after: $page->nextCursor);
+}
+
+$post = Instagram::getMedia($mediaId, $token);            // one post, e.g. the ID from publish()
+```
 
 ## Comentário para DM (automação)
 
