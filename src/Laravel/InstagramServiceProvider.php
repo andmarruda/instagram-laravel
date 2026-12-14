@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Andmarruda\InstagramLaravel\Laravel;
 
+use Andmarruda\InstagramLaravel\Application\Automation\CommentToDmAutomation;
 use Andmarruda\InstagramLaravel\Application\UseCases\CheckContainerStatusUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\CreateCarouselContainerUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\CreateImageContainerUseCase;
@@ -21,17 +22,26 @@ use Andmarruda\InstagramLaravel\Application\UseCases\HideCommentUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\PublishContainerUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\RefreshLongLivedTokenUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\ReplyToCommentUseCase;
+use Andmarruda\InstagramLaravel\Application\UseCases\SendDirectMessageUseCase;
+use Andmarruda\InstagramLaravel\Application\UseCases\SendPrivateReplyUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\ToggleMediaCommentsUseCase;
 use Andmarruda\InstagramLaravel\Domain\Contracts\CommentModerationClientInterface;
 use Andmarruda\InstagramLaravel\Domain\Contracts\ContentPublishingClientInterface;
 use Andmarruda\InstagramLaravel\Domain\Contracts\InsightsClientInterface;
+use Andmarruda\InstagramLaravel\Domain\Contracts\MessagingClientInterface;
 use Andmarruda\InstagramLaravel\Domain\Contracts\OAuthClientInterface;
 use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramCommentModerationHttpAdapter;
 use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramContentPublishingHttpAdapter;
 use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramInsightsHttpAdapter;
+use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramMessagingHttpAdapter;
+use Andmarruda\InstagramLaravel\Laravel\Contracts\AccessTokenResolver;
+use Andmarruda\InstagramLaravel\Laravel\Contracts\CommentToDmRuleProvider;
+use Andmarruda\InstagramLaravel\Laravel\Events\InstagramCommentReceived;
+use Andmarruda\InstagramLaravel\Laravel\Listeners\HandleCommentToDm;
 use Andmarruda\InstagramLaravel\Infrastructure\Http\InstagramOAuthHttpAdapter;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class InstagramServiceProvider extends ServiceProvider
@@ -130,6 +140,31 @@ class InstagramServiceProvider extends ServiceProvider
         $this->app->bind(ToggleMediaCommentsUseCase::class, fn ($app) =>
             new ToggleMediaCommentsUseCase($app->make(CommentModerationClientInterface::class)));
 
+        // --- Messaging (DM) ---
+
+        $this->app->singleton(MessagingClientInterface::class, fn ($app) =>
+            new InstagramMessagingHttpAdapter($app->make(ClientInterface::class)));
+
+        $this->app->bind(SendPrivateReplyUseCase::class, fn ($app) =>
+            new SendPrivateReplyUseCase($app->make(MessagingClientInterface::class)));
+
+        $this->app->bind(SendDirectMessageUseCase::class, fn ($app) =>
+            new SendDirectMessageUseCase($app->make(MessagingClientInterface::class)));
+
+        // --- Comment to DM automation ---
+
+        $this->app->bind(CommentToDmAutomation::class, fn ($app) => new CommentToDmAutomation(
+            $app->make(MessagingClientInterface::class),
+            $app->make(CommentModerationClientInterface::class),
+        ));
+
+        // Override these two in your app to read tokens/rules from the database.
+        $this->app->bindIf(AccessTokenResolver::class, fn ($app) =>
+            new ConfigAccessTokenResolver((array) $app->make('config')->get('instagram.access_tokens', [])));
+
+        $this->app->bindIf(CommentToDmRuleProvider::class, fn ($app) =>
+            new ConfigCommentToDmRuleProvider((array) $app->make('config')->get('instagram.comment_to_dm.rules', [])));
+
         // --- Manager ---
 
         $this->app->singleton(InstagramManager::class, fn ($app) => new InstagramManager(
@@ -151,11 +186,21 @@ class InstagramServiceProvider extends ServiceProvider
             $app->make(HideCommentUseCase::class),
             $app->make(DeleteCommentUseCase::class),
             $app->make(ToggleMediaCommentsUseCase::class),
+            $app->make(SendPrivateReplyUseCase::class),
+            $app->make(SendDirectMessageUseCase::class),
         ));
     }
 
     public function boot(): void
     {
+        if ($this->app->make('config')->get('instagram.webhook.enabled')) {
+            $this->loadRoutesFrom(__DIR__ . '/routes/webhook.php');
+        }
+
+        if ($this->app->make('config')->get('instagram.comment_to_dm.enabled', true)) {
+            Event::listen(InstagramCommentReceived::class, HandleCommentToDm::class);
+        }
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__ . '/config/instagram.php' => config_path('instagram.php'),

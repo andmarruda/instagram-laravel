@@ -429,6 +429,56 @@ $value->endTime // DateTimeImmutable|null
 
 ---
 
+## Comment to DM (automation)
+
+"Comment **KIT** and get the link in your DM." The package receives Instagram webhooks, matches keywords and sends a private reply.
+
+**1. Scopes:** add `instagram_business_manage_comments` and `instagram_business_manage_messages` to `INSTAGRAM_SCOPES` and reconnect the account.
+
+**2. `.env`:**
+
+```env
+INSTAGRAM_WEBHOOK_ENABLED=true
+INSTAGRAM_WEBHOOK_VERIFY_TOKEN=any-random-string
+INSTAGRAM_ACCESS_TOKEN=long-lived-token   # single account; see step 5 for many
+```
+
+**3. Meta App Dashboard → Webhooks:** callback URL `https://your-app/instagram/webhook`, same verify token, subscribe to `comments` and `messages`.
+
+**4. Rule** in `config/instagram.php` (`php artisan vendor:publish --tag=instagram-config`):
+
+```php
+'comment_to_dm' => [
+    'enabled' => true,
+    'rules'   => [[
+        'keywords'     => ['kit'],             // whole word, case/accent-insensitive
+        'public_reply' => 'Te mandei no direct 📩',
+        'dm'           => 'Aqui está o kit: https://example.com/kit',
+        // 'media_id'  => '1789...',           // only this post
+    ]],
+],
+```
+
+Run a queue worker: the webhook answers immediately and the DM goes out from `HandleCommentToDm` (queued). Retries are de-duplicated through the cache.
+
+**5. Multi-account (SaaS):** bind your own resolvers to read from the database.
+
+```php
+use Andmarruda\InstagramLaravel\Laravel\Contracts\{AccessTokenResolver, CommentToDmRuleProvider};
+
+$this->app->bind(AccessTokenResolver::class, DbTokenResolver::class);
+$this->app->bind(CommentToDmRuleProvider::class, DbRuleProvider::class);
+```
+
+**Events you can listen to:** `InstagramCommentReceived`, `CommentToDmSent`, `InstagramMessageReceived` (user replied: you have 24h to answer with `Instagram::sendMessage()`).
+
+**Direct calls:**
+
+```php
+Instagram::privateReply($igId, $token, $commentId, 'Hi!');   // 1 per comment, within 7 days
+Instagram::sendMessage($igId, $token, $userIgsid, 'Thanks!'); // inside the 24h window
+```
+
 ## Exception Handling
 
 Each infrastructure layer throws a dedicated typed exception. All extend `RuntimeException`.
@@ -965,6 +1015,56 @@ $value->endTime // DateTimeImmutable|null
 ```
 
 ---
+
+## Comentário para DM (automação)
+
+"Comente **KIT** e receba o link no direct." O pacote recebe os webhooks do Instagram, confere a palavra-chave e manda a resposta privada.
+
+**1. Scopes:** add `instagram_business_manage_comments` and `instagram_business_manage_messages` to `INSTAGRAM_SCOPES` and reconnect the account.
+
+**2. `.env`:**
+
+```env
+INSTAGRAM_WEBHOOK_ENABLED=true
+INSTAGRAM_WEBHOOK_VERIFY_TOKEN=any-random-string
+INSTAGRAM_ACCESS_TOKEN=long-lived-token   # single account; see step 5 for many
+```
+
+**3. Meta App Dashboard → Webhooks:** callback URL `https://your-app/instagram/webhook`, same verify token, subscribe to `comments` and `messages`.
+
+**4. Rule** in `config/instagram.php` (`php artisan vendor:publish --tag=instagram-config`):
+
+```php
+'comment_to_dm' => [
+    'enabled' => true,
+    'rules'   => [[
+        'keywords'     => ['kit'],             // whole word, case/accent-insensitive
+        'public_reply' => 'Te mandei no direct 📩',
+        'dm'           => 'Aqui está o kit: https://example.com/kit',
+        // 'media_id'  => '1789...',           // only this post
+    ]],
+],
+```
+
+Run a queue worker: the webhook answers immediately and the DM goes out from `HandleCommentToDm` (queued). Retries are de-duplicated through the cache.
+
+**5. Multi-account (SaaS):** bind your own resolvers to read from the database.
+
+```php
+use Andmarruda\InstagramLaravel\Laravel\Contracts\{AccessTokenResolver, CommentToDmRuleProvider};
+
+$this->app->bind(AccessTokenResolver::class, DbTokenResolver::class);
+$this->app->bind(CommentToDmRuleProvider::class, DbRuleProvider::class);
+```
+
+**Events you can listen to:** `InstagramCommentReceived`, `CommentToDmSent`, `InstagramMessageReceived` (user replied: you have 24h to answer with `Instagram::sendMessage()`).
+
+**Direct calls:**
+
+```php
+Instagram::privateReply($igId, $token, $commentId, 'Hi!');   // 1 per comment, within 7 days
+Instagram::sendMessage($igId, $token, $userIgsid, 'Thanks!'); // inside the 24h window
+```
 
 ## Tratamento de Erros
 

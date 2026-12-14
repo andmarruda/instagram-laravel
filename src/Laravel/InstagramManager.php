@@ -21,6 +21,8 @@ use Andmarruda\InstagramLaravel\Application\UseCases\HideCommentUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\PublishContainerUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\RefreshLongLivedTokenUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\ReplyToCommentUseCase;
+use Andmarruda\InstagramLaravel\Application\UseCases\SendDirectMessageUseCase;
+use Andmarruda\InstagramLaravel\Application\UseCases\SendPrivateReplyUseCase;
 use Andmarruda\InstagramLaravel\Application\UseCases\ToggleMediaCommentsUseCase;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\AccessToken;
 use Andmarruda\InstagramLaravel\Domain\ValueObjects\AccountMetric;
@@ -59,6 +61,9 @@ final class InstagramManager
         private readonly HideCommentUseCase $hideCommentUseCase,
         private readonly DeleteCommentUseCase $deleteCommentUseCase,
         private readonly ToggleMediaCommentsUseCase $toggleMediaCommentsUseCase,
+        // Messaging
+        private readonly SendPrivateReplyUseCase $sendPrivateReplyUseCase,
+        private readonly SendDirectMessageUseCase $sendDirectMessageUseCase,
     ) {}
 
     // =========================================================================
@@ -267,5 +272,30 @@ final class InstagramManager
     public function toggleMediaComments(string $mediaId, string $accessToken, bool $enabled): bool
     {
         return $this->toggleMediaCommentsUseCase->execute($mediaId, $accessToken, $enabled);
+    }
+
+    // =========================================================================
+    // Messaging (DM)
+    // =========================================================================
+
+    /**
+     * Send a DM to the author of a comment ("comment KIT, get it in your DM").
+     * One per comment, within 7 days of it.
+     *
+     * @return string Message ID
+     */
+    public function privateReply(string $igId, string $accessToken, string $commentId, string $text): string
+    {
+        return $this->sendPrivateReplyUseCase->execute($igId, $accessToken, $commentId, $text);
+    }
+
+    /**
+     * Send a DM to a user (IGSID) inside the 24h window after their last message.
+     *
+     * @return string Message ID
+     */
+    public function sendMessage(string $igId, string $accessToken, string $recipientId, string $text): string
+    {
+        return $this->sendDirectMessageUseCase->execute($igId, $accessToken, $recipientId, $text);
     }
 }

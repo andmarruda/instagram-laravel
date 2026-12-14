@@ -43,4 +43,57 @@ return [
     |
     */
     'scopes' => $scopes ?: ['instagram_business_basic'],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Webhook
+    |--------------------------------------------------------------------------
+    |
+    | Registers GET/POST {path}. In the Meta App Dashboard set the callback URL
+    | to https://your-app/{path}, the same verify token, and subscribe to the
+    | "comments" and "messages" fields. Signatures are checked with client_secret.
+    |
+    */
+    'webhook' => [
+        'enabled'      => env('INSTAGRAM_WEBHOOK_ENABLED', false),
+        'path'         => env('INSTAGRAM_WEBHOOK_PATH', 'instagram/webhook'),
+        'verify_token' => env('INSTAGRAM_WEBHOOK_VERIFY_TOKEN'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Access tokens (default resolver)
+    |--------------------------------------------------------------------------
+    |
+    | [igAccountId => token]. '*' applies to any account. For multi-tenant apps,
+    | bind your own Laravel\Contracts\AccessTokenResolver instead.
+    |
+    */
+    'access_tokens' => array_filter([
+        '*' => env('INSTAGRAM_ACCESS_TOKEN'),
+    ]),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Comment to DM
+    |--------------------------------------------------------------------------
+    |
+    | "Comment KIT and get the link in your DM". Needs the
+    | instagram_business_manage_comments and instagram_business_manage_messages
+    | scopes. For rules stored in a database, bind your own
+    | Laravel\Contracts\CommentToDmRuleProvider.
+    |
+    | Rule keys: keywords (array|string), dm, public_reply?, media_id?, account_id?
+    |
+    */
+    'comment_to_dm' => [
+        'enabled' => env('INSTAGRAM_COMMENT_TO_DM_ENABLED', true),
+        'rules'   => [
+            // [
+            //     'keywords'     => ['kit'],
+            //     'public_reply' => 'Te mandei no direct 📩',
+            //     'dm'           => 'Aqui está o kit: https://example.com/kit',
+            // ],
+        ],
+    ],
 ];
